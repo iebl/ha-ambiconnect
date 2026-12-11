@@ -17,6 +17,8 @@ CONF_CONTROL_ENABLED: Final = "control_enabled"
 CONF_MIN_POWER: Final = "min_power_w"
 CONF_RAMP_FACTOR: Final = "ramp_factor"
 CONF_RAMP_INTERVAL: Final = "ramp_interval_s"
+CONF_WARMUP_BELOW: Final = "warmup_below_c"
+CONF_WARMUP_UNTIL: Final = "warmup_until_c"
 
 DEFAULT_PORT: Final = 1883
 DEFAULT_DEVICE_TOPIC: Final = "device/evCharger/0"
@@ -26,6 +28,18 @@ DEFAULT_DEVICE_TOPIC: Final = "device/evCharger/0"
 # die Ladesitzung. 600 W haelt Abstand und ist zugleich der Wert, den die Box
 # selbst als Minimum meldet (ESS-Eingangsregister 6002) - ohne ihn durchzusetzen.
 DEFAULT_MIN_POWER: Final = 600
+
+# Aufwaermphase: ist die Box (inverterTemperature, °C) kaelter als
+# DEFAULT_WARMUP_BELOW, laedt sie mit voller Leistung, bis sie DEFAULT_WARMUP_UNTIL
+# erreicht; erst dann gilt die eingestellte Ladegrenze (abwaerts ueber die Rampe).
+# Gemessen am 11.12.2026 bei 9-10 °C: Teillast legte die PFC-Stufe lahm
+# (PFC_HW_COMMON, PFC_PEC, PFC_STATE_LIMIT, DCDC_PFC_ERROR) - nach fuenf Minuten
+# bei konstanten 1,6 kW AC und nach 40 s bei konstanten 3,0 kW AC -, waehrend
+# eine Sitzung mit voller Leistung aus derselben kalten Box durchlief und sie auf
+# 36 °C brachte; warm hielt sie danach 1,56 kW stabil. Gleiches Fehlerbild am
+# 19.11. Bis <= ab schaltet die Aufwaermphase ab.
+DEFAULT_WARMUP_BELOW: Final = 15
+DEFAULT_WARMUP_UNTIL: Final = 25
 
 # Fuenf Abstiege von 10200 auf 700 W haben alle gehalten, bis einschliesslich
 # -40 % alle 5 s. Hier steht die Haelfte davon.

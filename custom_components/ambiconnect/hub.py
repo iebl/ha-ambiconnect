@@ -56,6 +56,8 @@ class AmbiboxHub:
         control_enabled: bool,
         min_power: int,
         ramp_factor: float,
+        warmup_below: float,
+        warmup_until: float,
         entry_id: str,
     ) -> None:
         self.hass = hass
@@ -65,6 +67,9 @@ class AmbiboxHub:
         self.control_enabled = control_enabled
         self.min_power = min_power
         self.ramp_factor = ramp_factor
+        self.warmup_below = warmup_below
+        self.warmup_until = warmup_until
+        self._warm = False
         self.entry_id = entry_id
 
         self.values: dict[str, Any] = {}
@@ -196,6 +201,34 @@ class AmbiboxHub:
         return (dt_util.utcnow() - self._woke_at).total_seconds() < STARTUP_WINDOW_S
 
     @property
+    def warming_up(self) -> bool:
+        """Ob die Box gerade in der Aufwaermphase ist (mit Hysterese).
+
+        Beginnt unter warmup_below, endet erst bei warmup_until, damit eine sich
+        erwaermende Box nicht pendelt. Ohne Temperaturwert bleibt der letzte
+        Zustand stehen.
+        """
+        if self.warmup_until <= self.warmup_below:
+            self._warm = False
+            return False
+        temp = self.values.get("inverterTemperature")
+        if temp is not None:
+            if not self._warm and temp < self.warmup_below:
+                self._warm = True
+                _LOGGER.info(
+                    "Box bei %.1f °C - Aufwaermphase mit voller Leistung bis %.0f °C",
+                    temp, self.warmup_until,
+                )
+            elif self._warm and temp >= self.warmup_until:
+                self._warm = False
+                _LOGGER.info("Box bei %.1f °C - Aufwaermphase beendet", temp)
+        return self._warm
+
+    def _effective(self, target: int) -> int:
+        """Was tatsaechlich gesendet wird: in der Aufwaermphase volle Leistung."""
+        return self.max_power if self.warming_up else target
+
+    @property
     def max_power(self) -> int:
         return int(self.values.get("chargePowerMax") or 10200)
 
@@ -234,10 +267,11 @@ class AmbiboxHub:
         """Ein Schritt Richtung Ziel: abwaerts hoechstens ein Rampenschritt."""
         if self._target is None:
             return
-        if self._applied is None or self._target >= self._applied:
-            self._send_limit(self._target)
+        target = self._effective(self._target)
+        if self._applied is None or target >= self._applied:
+            self._send_limit(target)
             return
-        nxt = max(self._target, int(round(self._applied * self.ramp_factor)))
+        nxt = max(target, int(round(self._applied * self.ramp_factor)))
         self._send_limit(nxt)
 
     def _send_limit(self, watts: int) -> None:
@@ -247,8 +281,14 @@ class AmbiboxHub:
         self._applied = watts
 
     async def async_ramp_tick(self) -> None:
-        """Wird im Takt aufgerufen; setzt einen begonnenen Abstieg fort."""
-        if self._target is not None and self._applied != self._target and self.charging:
+        """Wird im Takt aufgerufen; setzt einen begonnenen Abstieg fort.
+
+        Erwaermt oder abkuehlt sich die Box waehrend einer Sitzung, greift das
+        hier - die Ladegrenze selbst wird ja nur bei Benutzereingaben gesetzt.
+        """
+        if self._target is None or not self.charging:
+            return
+        if self._applied != self._effective(self._target):
             await self.hass.async_add_executor_job(self._step)
 
     async def async_wake(self) -> bool:
@@ -289,7 +329,8 @@ class AmbiboxHub:
         # Grenze zuerst: eine ohne Limit gestartete Sitzung faehrt auf das
         # Maximum der Box hoch.
         if self._applied is None:
-            await self.hass.async_add_executor_job(self._send_limit, self.min_power)
+            start = self._effective(self._target or self.min_power)
+            await self.hass.async_add_executor_job(self._send_limit, start)
 
         await self.hass.async_add_executor_job(self._publish, "wakeUp", "true")
         self._woke_at = now

@@ -30,7 +30,9 @@
           "control_enabled": "Enable control",
           "min_power_w": "Minimum charge power (W, DC side)",
           "ramp_factor": "Ramp factor per step",
-          "ramp_interval_s": "Ramp interval (s)"
+          "ramp_interval_s": "Ramp interval (s)",
+          "warmup_below_c": "Warm-up below box temperature (°C)",
+          "warmup_until_c": "Warm-up ends at (°C)"
         }
       }
     }

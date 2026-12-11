@@ -22,11 +22,15 @@ from .const import (
     CONF_MIN_POWER,
     CONF_RAMP_FACTOR,
     CONF_RAMP_INTERVAL,
+    CONF_WARMUP_BELOW,
+    CONF_WARMUP_UNTIL,
     DEFAULT_DEVICE_TOPIC,
     DEFAULT_MIN_POWER,
     DEFAULT_PORT,
     DEFAULT_RAMP_FACTOR,
     DEFAULT_RAMP_INTERVAL,
+    DEFAULT_WARMUP_BELOW,
+    DEFAULT_WARMUP_UNTIL,
     DOMAIN,
 )
 
@@ -117,6 +121,14 @@ class AmbiconnectOptionsFlow(OptionsFlow):
                     CONF_RAMP_INTERVAL,
                     default=current.get(CONF_RAMP_INTERVAL, DEFAULT_RAMP_INTERVAL),
                 ): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
+                vol.Required(
+                    CONF_WARMUP_BELOW,
+                    default=current.get(CONF_WARMUP_BELOW, DEFAULT_WARMUP_BELOW),
+                ): vol.All(vol.Coerce(float), vol.Range(min=-20, max=60)),
+                vol.Required(
+                    CONF_WARMUP_UNTIL,
+                    default=current.get(CONF_WARMUP_UNTIL, DEFAULT_WARMUP_UNTIL),
+                ): vol.All(vol.Coerce(float), vol.Range(min=-20, max=60)),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

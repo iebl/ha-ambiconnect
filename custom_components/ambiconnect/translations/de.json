@@ -30,7 +30,9 @@
           "control_enabled": "Steuerung freigeben",
           "min_power_w": "Kleinste Ladeleistung (W, DC-seitig)",
           "ramp_factor": "Rampenfaktor je Schritt",
-          "ramp_interval_s": "Rampenintervall (s)"
+          "ramp_interval_s": "Rampenintervall (s)",
+          "warmup_below_c": "Aufwärmphase ab Boxtemperatur unter (°C)",
+          "warmup_until_c": "Aufwärmphase endet bei (°C)"
         }
       }
     }

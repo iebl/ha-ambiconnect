@@ -15,10 +15,14 @@ from .const import (
     CONF_MIN_POWER,
     CONF_RAMP_FACTOR,
     CONF_RAMP_INTERVAL,
+    CONF_WARMUP_BELOW,
+    CONF_WARMUP_UNTIL,
     DEFAULT_DEVICE_TOPIC,
     DEFAULT_MIN_POWER,
     DEFAULT_RAMP_FACTOR,
     DEFAULT_RAMP_INTERVAL,
+    DEFAULT_WARMUP_BELOW,
+    DEFAULT_WARMUP_UNTIL,
 )
 from .hub import AmbiboxHub
 
@@ -46,6 +50,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AmbiconnectEntry) -> boo
         control_enabled=options.get(CONF_CONTROL_ENABLED, False),
         min_power=options.get(CONF_MIN_POWER, DEFAULT_MIN_POWER),
         ramp_factor=options.get(CONF_RAMP_FACTOR, DEFAULT_RAMP_FACTOR),
+        warmup_below=options.get(CONF_WARMUP_BELOW, DEFAULT_WARMUP_BELOW),
+        warmup_until=options.get(CONF_WARMUP_UNTIL, DEFAULT_WARMUP_UNTIL),
         entry_id=entry.entry_id,
     )
 
